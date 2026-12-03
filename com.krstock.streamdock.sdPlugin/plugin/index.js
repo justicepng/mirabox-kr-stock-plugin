@@ -271,13 +271,21 @@ async function fetchDirectQuote(code) {
   const ts = Date.now();
 
   if (isDomesticIndex(upper)) {
-    const raw = await fetchJsonWithTimeout(
+    const idxUrls = [
+      `https://polling.finance.naver.com/api/realtime/domestic/index/${encodeURIComponent(upper)}?_t=${ts}`,
       `https://m.stock.naver.com/api/index/${encodeURIComponent(upper)}/basic?_t=${ts}`,
-      4500
-    );
-    const normalized = normalizeQuote(raw, cleanCode);
-    if (normalized) return { data: normalized, source: "직접 API" };
-    throw new Error("지수/선물 직접 조회 응답 오류");
+    ];
+    let lastErr = new Error("지수/선물 직접 조회 응답 오류");
+    for (const u of idxUrls) {
+      try {
+        const raw = await fetchJsonWithTimeout(u, 4500);
+        const normalized = normalizeQuote(raw, cleanCode);
+        if (normalized) return { data: normalized, source: "직접 API" };
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr;
   }
 
   const gMeta = getGlobalMeta(upper);
@@ -326,13 +334,21 @@ async function fetchDirectQuote(code) {
     throw new Error("해외/매크로 직접 조회 응답 오류");
   }
 
-  const raw = await fetchJsonWithTimeout(
+  const stockUrls = [
+    `https://polling.finance.naver.com/api/realtime/domestic/stock/${encodeURIComponent(cleanCode)}?_t=${ts}`,
     `https://m.stock.naver.com/api/stock/${encodeURIComponent(cleanCode)}/basic?_t=${ts}`,
-    4500
-  );
-  const normalized = normalizeQuote(raw, cleanCode);
-  if (normalized) return { data: normalized, source: "직접 API" };
-  throw new Error("국내 주식 직접 조회 응답 오류");
+  ];
+  let lastErr = new Error("국내 주식 직접 조회 응답 오류");
+  for (const u of stockUrls) {
+    try {
+      const raw = await fetchJsonWithTimeout(u, 4500);
+      const normalized = normalizeQuote(raw, cleanCode);
+      if (normalized) return { data: normalized, source: "직접 API" };
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
 }
 
 async function fetchRealtimeQuote(code, dataSource = "auto") {
@@ -348,7 +364,7 @@ async function fetchRealtimeQuote(code, dataSource = "auto") {
   const ts = Date.now();
   const relayUrl = `${LOCAL_RELAY_BASE}/quote?code=${encodeURIComponent(cleanCode)}&_t=${ts}`;
   try {
-    const raw = await fetchJsonWithTimeout(relayUrl, dataSource === "relay" ? 5000 : 2000);
+    const raw = await fetchJsonWithTimeout(relayUrl, 6000);
     const normalized = normalizeQuote(raw, cleanCode);
     if (normalized) {
       return { data: normalized, source: "로컬 릴레이" };
@@ -593,6 +609,10 @@ function applyNewSettings(context, rawSettings, notifyPi = false) {
   const state = contexts.get(context);
   const settings = Object.assign({}, DEFAULT_SETTINGS, rawSettings || {});
   if (state) {
+    if (state.initialTimer) {
+      clearTimeout(state.initialTimer);
+      state.initialTimer = null;
+    }
     const codeChanged = state.settings.stockCode !== settings.stockCode;
     state.settings = settings;
     if (codeChanged) {
@@ -611,28 +631,40 @@ function applyNewSettings(context, rawSettings, notifyPi = false) {
   resetTimer(context);
 }
 
+let appearSlot = 0;
+
 function handleWillAppear(data) {
   const { context, payload } = data;
   const settings = Object.assign({}, DEFAULT_SETTINGS, payload?.settings || {});
-  contexts.set(context, {
+  const delayMs = (appearSlot++ % 16) * 150;
+  const state = {
     settings,
     timer: null,
+    initialTimer: null,
     lastData: null,
     inFlight: false,
     reqSeq: 0,
-  });
+  };
+  contexts.set(context, state);
 
   if (!payload?.settings?.stockCode) {
     setSettings(context, settings);
   }
 
-  updateContextStock(context, false, true);
-  resetTimer(context);
+  // 14+ 버튼 동시 실행 시 로컬 릴레이 대기열 병목 방지 (150ms 간격 분산)
+  state.initialTimer = setTimeout(() => {
+    state.initialTimer = null;
+    updateContextStock(context, false, true);
+    resetTimer(context);
+  }, delayMs);
 }
 
 function handleWillDisappear(data) {
   const { context } = data;
   const state = contexts.get(context);
+  if (state?.initialTimer) {
+    clearTimeout(state.initialTimer);
+  }
   if (state?.timer) {
     clearInterval(state.timer);
   }
