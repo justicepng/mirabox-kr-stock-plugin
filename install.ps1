@@ -111,14 +111,14 @@ if (Test-Path $dest) {
 Copy-Item -Path $source -Destination $dest -Recurse -Force
 Write-Host "Installed plugin to: $dest" -ForegroundColor Green
 
-# 4. Windows 작업 스케줄러 등록 (로그인 시 실행 + 5분 주기 자동 감시, VBS 미사용)
-$relayPs1 = Join-Path $dest "relay\local-relay.ps1"
+# 4. Windows 작업 스케줄러 등록 (창 없는 wscript.exe 경유, 로그인 시 실행 + 5분 주기 자동 감시)
+$relayVbs = Join-Path $dest "relay\start-relay.vbs"
+$wscriptArgs = "//B //Nologo `"$relayVbs`""
 $currentUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
-$psArgs = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$relayPs1`""
 $taskRegistered = $false
 
 try {
-    $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $psArgs -WorkingDirectory $env:TEMP
+    $action = New-ScheduledTaskAction -Execute "wscript.exe" -Argument $wscriptArgs -WorkingDirectory $env:TEMP
     $triggerLogon = New-ScheduledTaskTrigger -AtLogOn -User $currentUser
     $triggerRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
     $settings = New-ScheduledTaskSettingsSet `
@@ -137,19 +137,19 @@ try {
         -Trigger @($triggerLogon, $triggerRepeat) `
         -Settings $settings `
         -Principal $principal `
-        -Description "Mirabox KR/Global Stock & Macro Local Realtime Relay (Auto-Watchdog)" `
+        -Description "Mirabox KR/Global Stock & Macro Local Realtime Relay (Silent Auto-Watchdog)" `
         -Force | Out-Null
 
     $taskRegistered = $true
-    Write-Host "Registered Task Scheduler watchdog: $taskName (AtLogOn + Every 5 min, No VBS)" -ForegroundColor Green
+    Write-Host "Registered silent Task Scheduler watchdog: $taskName (AtLogOn + Every 5 min via wscript)" -ForegroundColor Green
 } catch {
     Write-Host "[참고] PowerShell 작업 스케줄러 등록 실패 ($($_.Exception.Message)). schtasks로 대체 시도합니다..." -ForegroundColor Yellow
     try {
-        $trCmd = "powershell.exe $psArgs"
+        $trCmd = "wscript.exe $wscriptArgs"
         & schtasks.exe /Create /TN $taskName /SC MINUTE /MO 5 /TR $trCmd /F | Out-Null
         if ($LASTEXITCODE -eq 0) {
             $taskRegistered = $true
-            Write-Host "Registered Task Scheduler via schtasks: $taskName (Every 5 min)" -ForegroundColor Green
+            Write-Host "Registered silent Task Scheduler via schtasks: $taskName (Every 5 min)" -ForegroundColor Green
         }
     } catch {}
 }
@@ -159,10 +159,10 @@ if ($taskRegistered) {
     try {
         Start-ScheduledTask -TaskName $taskName -ErrorAction Stop
     } catch {
-        Start-Process "powershell.exe" -ArgumentList $psArgs -WindowStyle Hidden -WorkingDirectory $env:TEMP
+        Start-Process "wscript.exe" -ArgumentList $wscriptArgs -WorkingDirectory $env:TEMP
     }
 } else {
-    Start-Process "powershell.exe" -ArgumentList $psArgs -WindowStyle Hidden -WorkingDirectory $env:TEMP
+    Start-Process "wscript.exe" -ArgumentList $wscriptArgs -WorkingDirectory $env:TEMP
 }
 
 $running = $false
