@@ -27,15 +27,15 @@ const DOMESTIC_INDICES = {
 };
 
 const GLOBAL_SYMBOLS = {
-  // 해외 지수 선물
-  NQCV1:     { name: "나스닥100 선물", market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/NQcv1", decimals: 2 },
-  "NQ=F":    { name: "나스닥100 선물", market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/NQcv1", decimals: 2 },
-  ESCV1:     { name: "S&P500 선물",   market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/EScv1", decimals: 2 },
-  "ES=F":    { name: "S&P500 선물",   market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/EScv1", decimals: 2 },
-  YMCV1:     { name: "다우 선물",     market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/YMcv1", decimals: 2 },
-  "YM=F":    { name: "다우 선물",     market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/YMcv1", decimals: 2 },
-  RTYCV1:    { name: "러셀2000 선물", market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/RTYcv1", decimals: 2 },
-  "RTY=F":   { name: "러셀2000 선물", market: "FUTURES", naverUrl: "https://m.stock.naver.com/marketindex/futures/RTYcv1", decimals: 2 },
+  // 해외 지수 선물 (원래 데이터 출처: Yahoo Finance)
+  NQCV1:     { name: "나스닥100 선물", market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/NQ%3DF", decimals: 2 },
+  "NQ=F":    { name: "나스닥100 선물", market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/NQ%3DF", decimals: 2 },
+  ESCV1:     { name: "S&P500 선물",   market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/ES%3DF", decimals: 2 },
+  "ES=F":    { name: "S&P500 선물",   market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/ES%3DF", decimals: 2 },
+  YMCV1:     { name: "다우 선물",     market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/YM%3DF", decimals: 2 },
+  "YM=F":    { name: "다우 선물",     market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/YM%3DF", decimals: 2 },
+  RTYCV1:    { name: "러셀2000 선물", market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/RTY%3DF", decimals: 2 },
+  "RTY=F":   { name: "러셀2000 선물", market: "FUTURES", naverUrl: "https://finance.yahoo.com/quote/RTY%3DF", decimals: 2 },
   // 해외 주요 지수
   ".IXIC":   { name: "나스닥 종합",     market: "US IDX", naverUrl: "https://stock.naver.com/world/index/.IXIC", decimals: 2 },
   ".NDX":    { name: "나스닥 100",      market: "US IDX", naverUrl: "https://stock.naver.com/world/index/.NDX", decimals: 2 },
